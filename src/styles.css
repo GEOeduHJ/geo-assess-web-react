@@ -1,0 +1,55 @@
+.icon-button{border:0;background:transparent;color:#7b897f;padding:6px;display:inline-grid;place-items:center;border-radius:7px}
+.icon-button:hover{background:#edf2e9;color:#38594a}
+.key-eye{color:#b3c8be;padding:1px}
+.remove-button{align-self:center}
+.model-effort{color:#b7cfc3;font-family:"DM Mono",monospace;font-size:10px}
+.field-label{display:grid;gap:7px;font-size:11px;font-weight:650;color:#637269;margin-bottom:13px}
+.button-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.button-row .button{display:inline-flex;align-items:center;gap:5px}
+.file-button{position:relative;overflow:hidden;cursor:pointer}
+.file-button input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.score-input{display:grid;gap:4px;font-size:9px;color:#7f8c82}
+.criteria-heading{font-size:10px;color:#718078;margin:15px 0 6px;font-weight:650}
+.criterion-text{min-height:54px}
+.text-button{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:#5d7a58;font-size:10px;font-weight:650;padding:6px 2px}
+.add-element{width:100%;margin-top:13px;border:1px dashed #becdbb;background:#f9fbf7;color:#5b7557;border-radius:10px;padding:12px;font-size:11px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:7px}
+.add-element:hover{background:#f1f6ea;border-color:#91ac80}
+.alert{display:flex;align-items:flex-start;gap:8px}
+.alert svg{flex:none;margin-top:1px}
+.current-student{display:flex;align-items:center;gap:9px;padding:18px 0;color:#50665a;font-size:13px;min-height:57px}
+.spin{animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.grading-summary{display:grid;grid-template-columns:repeat(3,1fr);padding:14px 0;margin:7px 0 16px;border-top:1px solid #edf0eb;border-bottom:1px solid #edf0eb}
+.grading-summary>div{display:grid;gap:6px;padding:0 14px;border-right:1px solid #edf0eb}
+.grading-summary>div:first-child{padding-left:0}
+.grading-summary>div:last-child{border:0}
+.grading-summary span{font-size:10px;color:#87938a}
+.grading-summary strong{font:600 16px "DM Mono",monospace;color:#334f43}
+.results-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.results-title-row .button{flex:none;margin-top:6px}
+.results-title-row .lead{margin-bottom:23px}
+.search-box{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #e0e6de;border-radius:8px;color:#7b8b80}
+.search-box input{border:0;outline:0;width:110px;background:transparent;font-size:10px}
+.detail-top{display:flex;justify-content:space-between;align-items:flex-start}
+.detail-name{font-size:14px;font-weight:700}
+.detail-name span{font-size:10px;font-weight:500;color:#849087;margin-left:4px}
+.detail-score small{font-size:14px;color:#809087}
+.student-answer{background:#f7f9f5;border-radius:9px;padding:12px;margin:10px 0 4px}
+.student-answer p{font-size:11px;line-height:1.65;white-space:pre-wrap;color:#65746b;margin:6px 0 0}
+.section-kicker{font:10px "DM Mono",monospace;color:#819087;text-transform:uppercase;letter-spacing:.06em}
+.feedback-box{background:#f6f9f1;border-left:3px solid #9ebb77;padding:11px 12px;margin-top:12px;border-radius:0 8px 8px 0}
+.divider{height:1px;background:#edf0eb;margin:19px 0}
+.element-averages{display:grid;gap:13px}
+.element-averages>.card-title{margin-bottom:2px}
+.element-average{display:grid;gap:6px}
+.element-average>div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:10px;color:#627068}
+.element-average strong{font:500 10px "DM Mono",monospace;color:#52704a}
+.retry-button{margin-top:17px;width:100%;display:flex;justify-content:center;align-items:center;gap:6px}
+.empty-state{display:grid;place-items:center;gap:8px;min-height:170px;color:#809087;text-align:center;font-size:11px}
+.empty-state strong{color:#56685d;font-size:12px}
+.footer-note{display:flex;justify-content:space-between;gap:12px;margin-top:30px;padding-top:13px;border-top:1px solid #e2e7df;color:#87938a;font-size:9px}
+.footer-note span:first-child{font:9px "DM Mono",monospace;letter-spacing:.08em}
+.toast{display:flex;align-items:center}
+@media(max-width:680px){.results-title-row{display:block}.results-title-row .button{margin:0 0 15px}.card-head{align-items:flex-start;flex-direction:column}.button-row{width:100%}.footer-note{flex-direction:column}.grading-summary>div{padding:0 8px}.grading-summary strong{font-size:13px}}
+.retry-note{font-size:10px;color:#86938a;line-height:1.55;margin:-9px 0 14px}
+.result-image{display:block;max-width:100%;max-height:430px;object-fit:contain;background:#f6f8f4;border:1px solid #e5eae3;border-radius:9px;margin:12px 0}
