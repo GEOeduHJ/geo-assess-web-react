@@ -1,34 +1,7 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
+node_modules/
 dist/
-wheels/
-*.egg-info
-
-# Virtual environments
-.venv
-
-# Environment variables and secrets
+*.tsbuildinfo
 .env
-.streamlit/secrets.toml
-config.toml
-
-# Sample data
-sample_data
-
-# OS generated files
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# IDE files
-.vscode/
 .idea/
 *.swp
-*.swo
-\nnode_modules/\n*.tsbuildinfo\n
