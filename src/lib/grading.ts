@@ -1,6 +1,7 @@
-import type { EvaluationElement, GradingType, Rubric, StudentInput } from "../types";
+import type { EvaluationElement, GradingType, Provider, Rubric, StudentInput } from "../types";
 
 export const MODEL = "gpt-6-luna";
+export const GROQ_MODEL = "openai/gpt-oss-120b";
 export const REASONING_EFFORT = "high";
 
 async function dataUrl(file: File): Promise<string> {
@@ -44,6 +45,7 @@ function outputSchema(rubric: Rubric) {
 }
 
 export async function gradeStudent(
+  provider: Provider,
   apiKey: string,
   type: GradingType,
   rubric: Rubric,
@@ -59,6 +61,10 @@ export async function gradeStudent(
     ? "학생 답안 이미지를 모범 답안과 비교해 평가해 주세요.\n\n평가 루브릭:\n" + rubricText(rubric) + "\n\n이미지 순서: 첫 번째는 모범 답안, 두 번째는 학생 답안입니다. 평가 요소마다 루브릭에 정의된 점수 중 하나를 선택하세요. 판단 근거는 이미지에서 관찰한 특징을 구체적으로 적으세요."
     : "다음 학생 답안을 평가해 주세요.\n\n학생 답안:\n" + student.answer + "\n\n평가 루브릭:\n" + rubricText(rubric) + "\n\n평가 요소마다 루브릭에 정의된 점수 중 하나를 선택하세요. 판단 근거에는 답안의 표현 또는 논리 중 기준과 직접 연결되는 부분을 적으세요.";
 
+  if (provider === "groq" && type === "map") {
+    throw new Error("Groq의 openai/gpt-oss-120b는 이미지 입력을 지원하지 않습니다. 지도 답안 채점은 OpenAI를 선택해주세요.");
+  }
+
   const content: Array<Record<string, unknown>> = [{ type: "input_text", text: prompt }];
   if (type === "map") {
     if (!referenceImage || !student.image) throw new Error("모범 답안과 학생 답안 이미지가 필요합니다.");
@@ -66,37 +72,59 @@ export async function gradeStudent(
     content.push({ type: "input_image", image_url: await dataUrl(student.image), detail: "high" });
   }
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    signal,
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
-    body: JSON.stringify({
-      model: MODEL,
-      reasoning: { effort: REASONING_EFFORT },
-      input: [
-        { role: "system", content: [{ type: "input_text", text: system }] },
-        { role: "user", content },
-      ],
-      text: {
-        format: {
+  const isGroq = provider === "groq";
+  const response = await fetch(
+    isGroq ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/responses",
+    {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
+      body: JSON.stringify(isGroq ? {
+        model: GROQ_MODEL,
+        reasoning_effort: REASONING_EFFORT,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: prompt },
+        ],
+        response_format: {
           type: "json_schema",
-          name: "geography_grading_result",
-          strict: true,
-          schema: outputSchema(rubric),
+          json_schema: {
+            name: "geography_grading_result",
+            strict: true,
+            schema: outputSchema(rubric),
+          },
         },
-      },
-      store: false,
-    }),
-  });
+        max_completion_tokens: 4096,
+      } : {
+        model: MODEL,
+        reasoning: { effort: REASONING_EFFORT },
+        input: [
+          { role: "system", content: [{ type: "input_text", text: system }] },
+          { role: "user", content },
+        ],
+        text: {
+          format: {
+            type: "json_schema",
+            name: "geography_grading_result",
+            strict: true,
+            schema: outputSchema(rubric),
+          },
+        },
+        store: false,
+      }),
+    },
+  );
 
   const body = await response.json();
-  if (!response.ok) throw new Error(body?.error?.message || "OpenAI API 요청을 처리하지 못했습니다.");
+  if (!response.ok) throw new Error(body?.error?.message || (isGroq ? "Groq API 요청을 처리하지 못했습니다." : "OpenAI API 요청을 처리하지 못했습니다."));
 
-  const outputText = body.output_text || (body.output || [])
-    .flatMap((item: { content?: Array<{ type: string; text?: string }> }) => item.content || [])
-    .filter((item: { type: string }) => item.type === "output_text")
-    .map((item: { text?: string }) => item.text || "")
-    .join("\n");
+  const outputText = isGroq
+    ? body.choices?.[0]?.message?.content || ""
+    : body.output_text || (body.output || [])
+      .flatMap((item: { content?: Array<{ type: string; text?: string }> }) => item.content || [])
+      .filter((item: { type: string }) => item.type === "output_text")
+      .map((item: { text?: string }) => item.text || "")
+      .join("\n");
   if (!outputText) throw new Error("모델 응답에서 채점 결과를 읽지 못했습니다.");
 
   const parsed = JSON.parse(outputText) as {

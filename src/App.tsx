@@ -6,10 +6,10 @@ import {
   Square, Trash2, Upload,
 } from "lucide-react";
 import type {
-  Criterion, EvaluationElement, GradingResult, GradingType, Page, Rubric, StudentInput,
+  Criterion, EvaluationElement, GradingResult, GradingType, Page, Provider, Rubric, StudentInput,
 } from "./types";
 import { exportResults } from "./lib/export";
-import { gradeStudent, MODEL, REASONING_EFFORT } from "./lib/grading";
+import { gradeStudent, GROQ_MODEL, MODEL, REASONING_EFFORT } from "./lib/grading";
 import { matchMapImages, readStudentSheet } from "./lib/parsers";
 
 const blankRubric: Rubric = { name: "새 루브릭", elements: [] };
@@ -76,7 +76,12 @@ function formatDuration(seconds: number): string {
 function App() {
   const [page, setPage] = useState<Page>("setup");
   const [type, setType] = useState<GradingType>("descriptive");
-  const [apiKey, setApiKey] = useState("");
+  const [provider, setProvider] = useState<Provider>("openai");
+  const [openAiKey, setOpenAiKey] = useState("");
+  const [groqKey, setGroqKey] = useState("");
+  const apiKey = provider === "openai" ? openAiKey : groqKey;
+  const setApiKey = provider === "openai" ? setOpenAiKey : setGroqKey;
+  const selectedModel = provider === "openai" ? MODEL : GROQ_MODEL;
   const [showKey, setShowKey] = useState(false);
   const [students, setStudents] = useState<StudentInput[]>([]);
   const [studentFileName, setStudentFileName] = useState("");
@@ -171,7 +176,7 @@ function App() {
   }
 
   function canContinueSetup() {
-    return students.length > 0 &&
+    return !(provider === "groq" && type === "map") && students.length > 0 &&
       (type === "descriptive" || (Boolean(referenceImage) && Boolean(imagesName)));
   }
 
@@ -274,7 +279,7 @@ function App() {
       let lastError: unknown;
       for (let attempt = 0; attempt <= 3; attempt += 1) {
         try {
-          const scored = await gradeStudent(apiKey.trim(), type, rubric, student, referenceImage, controller.signal);
+          const scored = await gradeStudent(provider, apiKey.trim(), type, rubric, student, referenceImage, controller.signal);
           return buildResult(student, scored, (performance.now() - start) / 1000);
         } catch (reason) {
           lastError = reason;
@@ -292,7 +297,11 @@ function App() {
 
   async function startGrading() {
     if (!apiKey.trim()) {
-      setError("사이드바에 OpenAI API 키를 입력해주세요.");
+      setError("사이드바에 선택한 서비스의 API 키를 입력해주세요.");
+      return;
+    }
+    if (provider === "groq" && type === "map") {
+      setError("Groq의 openai/gpt-oss-120b는 이미지 입력을 지원하지 않습니다. 지도 답안 채점은 OpenAI를 선택해주세요.");
       return;
     }
     if (!rubric.elements.length || rubric.elements.some((element) =>
@@ -339,7 +348,7 @@ function App() {
 
   async function retryFailed() {
     if (!apiKey.trim()) {
-      setError("사이드바에 OpenAI API 키를 입력해주세요.");
+      setError("사이드바에 선택한 서비스의 API 키를 입력해주세요.");
       return;
     }
     const failed = results.filter((result) => result.status === "failed");
@@ -400,17 +409,26 @@ function App() {
         </div>
 
         <div className="side-bottom">
+          <div className="provider-box">
+            <label className="key-label" htmlFor="provider-select">모델 제공자</label>
+            <select id="provider-select" className="provider-select" value={provider}
+              onChange={(event) => setProvider(event.target.value as Provider)} disabled={isGrading}>
+              <option value="openai">OpenAI · {MODEL}</option>
+              <option value="groq">Groq · {GROQ_MODEL}</option>
+            </select>
+          </div>
           <div className="key-box">
-            <label className="key-label" htmlFor="api-key"><span><KeyRound size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />OpenAI API 키</span>
+            <label className="key-label" htmlFor="api-key"><span><KeyRound size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />{provider === "openai" ? "OpenAI API 키" : "Groq API 키"}</span>
               <button className="icon-button key-eye" type="button" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? "키 숨기기" : "키 보이기"}>
                 {showKey ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
             </label>
-            <input id="api-key" className="key-input" type={showKey ? "text" : "password"} placeholder="sk-…" value={apiKey}
+            <input id="api-key" className="key-input" type={showKey ? "text" : "password"} placeholder={provider === "openai" ? "sk-…" : "gsk_…"} value={apiKey}
               onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} />
-            <div className="key-hint">키는 저장되지 않습니다. 채점 요청은 브라우저에서 OpenAI로 직접 전송됩니다.</div>
+            <div className="key-hint">키는 저장되지 않습니다. 채점 요청은 브라우저에서 {provider === "openai" ? "OpenAI" : "Groq"}로 직접 전송됩니다.</div>
+            {provider === "groq" && <div className="key-hint provider-note">GPT-OSS 120B는 텍스트 전용입니다. 이미지 채점은 OpenAI를 선택하세요.</div>}
           </div>
-          <div className="model-pill"><span className="model-dot" />{MODEL}<span className="model-effort">· {REASONING_EFFORT}</span></div>
+          <div className="model-pill"><span className="model-dot" />{selectedModel}<span className="model-effort">· {REASONING_EFFORT}</span></div>
         </div>
       </aside>
 
@@ -432,6 +450,7 @@ function App() {
               <div className="eyebrow">GEOGRAPHY · AI ASSESSMENT</div>
               <h1>채점 흐름을 시작합니다</h1>
               <p className="lead">평가 유형과 학생 답안을 불러오고, 지리 학습 목표에 맞는 루브릭을 설정하세요.</p>
+              {provider === "groq" && type === "map" && <div className="alert warn provider-note-main">선택한 Groq 모델은 이미지 입력을 지원하지 않습니다. 이미지 답안 채점에는 OpenAI를 선택하세요.</div>}
 
               <section className="card">
                 <div className="card-head"><div><div className="card-title">01 · 채점 유형</div><div className="card-sub">답안 형식에 맞는 평가 방식을 선택합니다.</div></div></div>

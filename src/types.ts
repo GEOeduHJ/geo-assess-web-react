@@ -1,4 +1,5 @@
 export type GradingType = "descriptive" | "map";
+export type Provider = "openai" | "groq";
 export type Page = "setup" | "rubric" | "grading" | "results";
 
 export interface Criterion {
