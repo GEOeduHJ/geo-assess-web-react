@@ -1,7 +1,7 @@
 import type { EvaluationElement, GradingType, Provider, Rubric, StudentInput } from "../types";
 
 export const MODEL = "gpt-6-luna";
-export const GROQ_MODEL = "openai/gpt-oss-120b";
+export const GROQ_MODEL = "qwen/qwen3.8-27b";
 export const REASONING_EFFORT = "high";
 
 async function dataUrl(file: File): Promise<string> {
@@ -61,15 +61,16 @@ export async function gradeStudent(
     ? "학생 답안 이미지를 모범 답안과 비교해 평가해 주세요.\n\n평가 루브릭:\n" + rubricText(rubric) + "\n\n이미지 순서: 첫 번째는 모범 답안, 두 번째는 학생 답안입니다. 평가 요소마다 루브릭에 정의된 점수 중 하나를 선택하세요. 판단 근거는 이미지에서 관찰한 특징을 구체적으로 적으세요."
     : "다음 학생 답안을 평가해 주세요.\n\n학생 답안:\n" + student.answer + "\n\n평가 루브릭:\n" + rubricText(rubric) + "\n\n평가 요소마다 루브릭에 정의된 점수 중 하나를 선택하세요. 판단 근거에는 답안의 표현 또는 논리 중 기준과 직접 연결되는 부분을 적으세요.";
 
-  if (provider === "groq" && type === "map") {
-    throw new Error("Groq의 openai/gpt-oss-120b는 이미지 입력을 지원하지 않습니다. 지도 답안 채점은 OpenAI를 선택해주세요.");
-  }
-
   const content: Array<Record<string, unknown>> = [{ type: "input_text", text: prompt }];
+  const groqContent: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
   if (type === "map") {
     if (!referenceImage || !student.image) throw new Error("모범 답안과 학생 답안 이미지가 필요합니다.");
-    content.push({ type: "input_image", image_url: await dataUrl(referenceImage), detail: "high" });
-    content.push({ type: "input_image", image_url: await dataUrl(student.image), detail: "high" });
+    const referenceUrl = await dataUrl(referenceImage);
+    const studentUrl = await dataUrl(student.image);
+    content.push({ type: "input_image", image_url: referenceUrl, detail: "high" });
+    content.push({ type: "input_image", image_url: studentUrl, detail: "high" });
+    groqContent.push({ type: "image_url", image_url: { url: referenceUrl } });
+    groqContent.push({ type: "image_url", image_url: { url: studentUrl } });
   }
 
   const isGroq = provider === "groq";
@@ -84,7 +85,7 @@ export async function gradeStudent(
         reasoning_effort: REASONING_EFFORT,
         messages: [
           { role: "system", content: system },
-          { role: "user", content: prompt },
+          { role: "user", content: groqContent },
         ],
         response_format: {
           type: "json_schema",

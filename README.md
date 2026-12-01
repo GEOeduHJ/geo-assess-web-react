@@ -27,10 +27,10 @@ npm run dev
 - 평가 요소와 점수 기준을 편집하는 루브릭, 예시 루브릭, JSON 가져오기·내보내기
 - 순차 채점, 진행률 표시, 중단 및 실패 항목 재시도
 - 기준별 점수와 판단 근거, 종합 피드백, 결과 분석과 Excel 내보내기
-- 모델 제공자 선택: OpenAI `gpt-6-luna` 또는 Groq `openai/gpt-oss-120b`
+- 모델 제공자 선택: OpenAI `gpt-6-luna` 또는 Groq `qwen/qwen3.8-27b`
 - 두 모델 모두 추론 강도 `high`로 요청
 
-RAG와 다른 모델 선택 기능은 포함하지 않습니다. Groq `openai/gpt-oss-120b`는 텍스트 전용이므로 백지도 이미지 채점에는 OpenAI를 선택해야 합니다. Groq 모델은 [Groq 모델 문서](https://console.groq.com/docs/model/openai/gpt-oss-120b), 이미지 입력 제한은 [Groq Vision 문서](https://console.groq.com/docs/vision)에서 확인할 수 있습니다.
+RAG와 다른 모델 선택 기능은 포함하지 않습니다. Groq `qwen/qwen3.8-27b`는 텍스트와 이미지 입력을 지원합니다. 모델 상세는 [Groq Qwen 3.8 27B 문서](https://console.groq.com/docs/model/qwen/qwen3.8-27b), 이미지 입력은 [Groq Vision 문서](https://console.groq.com/docs/vision)에서 확인할 수 있습니다.
 
 ## 샘플 채점 자료
 

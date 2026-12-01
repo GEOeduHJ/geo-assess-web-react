@@ -176,7 +176,7 @@ function App() {
   }
 
   function canContinueSetup() {
-    return !(provider === "groq" && type === "map") && students.length > 0 &&
+    return students.length > 0 &&
       (type === "descriptive" || (Boolean(referenceImage) && Boolean(imagesName)));
   }
 
@@ -298,10 +298,6 @@ function App() {
   async function startGrading() {
     if (!apiKey.trim()) {
       setError("사이드바에 선택한 서비스의 API 키를 입력해주세요.");
-      return;
-    }
-    if (provider === "groq" && type === "map") {
-      setError("Groq의 openai/gpt-oss-120b는 이미지 입력을 지원하지 않습니다. 지도 답안 채점은 OpenAI를 선택해주세요.");
       return;
     }
     if (!rubric.elements.length || rubric.elements.some((element) =>
@@ -426,7 +422,7 @@ function App() {
             <input id="api-key" className="key-input" type={showKey ? "text" : "password"} placeholder={provider === "openai" ? "sk-…" : "gsk_…"} value={apiKey}
               onChange={(event) => setApiKey(event.target.value)} autoComplete="off" spellCheck={false} />
             <div className="key-hint">키는 저장되지 않습니다. 채점 요청은 브라우저에서 {provider === "openai" ? "OpenAI" : "Groq"}로 직접 전송됩니다.</div>
-            {provider === "groq" && <div className="key-hint provider-note">GPT-OSS 120B는 텍스트 전용입니다. 이미지 채점은 OpenAI를 선택하세요.</div>}
+            {provider === "groq" && <div className="key-hint provider-note">서술형과 백지도 이미지 채점을 지원합니다.</div>}
           </div>
           <div className="model-pill"><span className="model-dot" />{selectedModel}<span className="model-effort">· {REASONING_EFFORT}</span></div>
         </div>
@@ -450,7 +446,6 @@ function App() {
               <div className="eyebrow">GEOGRAPHY · AI ASSESSMENT</div>
               <h1>채점 흐름을 시작합니다</h1>
               <p className="lead">평가 유형과 학생 답안을 불러오고, 지리 학습 목표에 맞는 루브릭을 설정하세요.</p>
-              {provider === "groq" && type === "map" && <div className="alert warn provider-note-main">선택한 Groq 모델은 이미지 입력을 지원하지 않습니다. 이미지 답안 채점에는 OpenAI를 선택하세요.</div>}
 
               <section className="card">
                 <div className="card-head"><div><div className="card-title">01 · 채점 유형</div><div className="card-sub">답안 형식에 맞는 평가 방식을 선택합니다.</div></div></div>
