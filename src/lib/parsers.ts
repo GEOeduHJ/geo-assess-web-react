@@ -9,12 +9,12 @@ const aliases: Record<string, string[]> = {
 
 function columnValue(row: Record<string, unknown>, key: string): unknown {
   const wanted = aliases[key].map((value) => value.toLowerCase());
-  const found = Object.keys(row).find((column) => wanted.includes(column.trim().toLowerCase()));
+  const found = Object.keys(row).find((column) => wanted.includes(column.normalize("NFC").trim().toLowerCase()));
   return found ? row[found] : "";
 }
 
 function text(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value).trim();
+  return value === null || value === undefined ? "" : String(value).normalize("NFC").trim();
 }
 
 export async function readStudentSheet(file: File, type: GradingType): Promise<StudentInput[]> {
@@ -40,9 +40,10 @@ export async function readStudentSheet(file: File, type: GradingType): Promise<S
 
 export function matchMapImages(students: StudentInput[], images: File[]): StudentInput[] {
   return students.map((student) => {
-    const matches = images.filter((file) => file.name.toLowerCase().includes(student.name.toLowerCase()));
+    const normalizedStudentName = student.name.normalize("NFC").trim().toLowerCase();
+    const matches = images.filter((file) => file.name.normalize("NFC").toLowerCase().includes(normalizedStudentName));
     if (matches.length !== 1) {
-      throw new Error(student.name + ": 파일명에 학생 이름이 포함된 이미지가 정확히 1개 필요합니다. 현재 " + matches.length + "개입니다.");
+      throw new Error(student.name + ": 파일명에 학생 이름이 포함된 이미지가 정확히 1개 필요합니다. 현재 " + matches.length + "개입니다. 한글 파일명 정규화 후에도 일치하는지 확인해주세요.");
     }
     return { ...student, image: matches[0], imageUrl: URL.createObjectURL(matches[0]) };
   });

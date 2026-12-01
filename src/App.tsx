@@ -86,6 +86,7 @@ function App() {
   const [students, setStudents] = useState<StudentInput[]>([]);
   const [studentFileName, setStudentFileName] = useState("");
   const [referenceImage, setReferenceImage] = useState<File>();
+  const [mapImageFiles, setMapImageFiles] = useState<File[]>([]);
   const [imagesName, setImagesName] = useState("");
   const [rubric, setRubric] = useState<Rubric>(blankRubric);
   const [results, setResults] = useState<GradingResult[]>([]);
@@ -100,7 +101,7 @@ function App() {
 
   const successful = results.filter((result) => result.status === "success");
   const average = successful.length
-    ? successful.reduce((sum, result) => sum + result.percentage, 0) / successful.length
+    ? successful.reduce((sum, result) => sum + result.total_score, 0) / successful.length
     : 0;
   const averageDuration = successful.length
     ? successful.reduce((sum, result) => sum + result.grading_time_seconds, 0) / successful.length
@@ -119,6 +120,7 @@ function App() {
     setStudents([]);
     setStudentFileName("");
     setReferenceImage(undefined);
+    setMapImageFiles([]);
     setImagesName("");
     setRubric(blankRubric);
     setResults([]);
@@ -134,10 +136,15 @@ function App() {
     setNotice("");
     try {
       const parsed = await readStudentSheet(file, type);
-      setStudents(parsed);
+      const loadedStudents = type === "map" && mapImageFiles.length
+        ? matchMapImages(parsed, mapImageFiles)
+        : parsed;
+      setStudents(loadedStudents);
       setStudentFileName(file.name);
       setResults([]);
-      setNotice(parsed.length + "명의 학생 데이터를 불러왔습니다.");
+      setNotice(type === "map" && mapImageFiles.length
+        ? loadedStudents.length + "명의 학생 목록과 이미지가 연결되었습니다."
+        : parsed.length + "명의 학생 데이터를 불러왔습니다.");
     } catch (reason) {
       setStudents([]);
       setStudentFileName("");
@@ -148,6 +155,7 @@ function App() {
   function loadMapImages(list: FileList | null) {
     if (!list) return;
     const files = Array.from(list);
+    setMapImageFiles(files);
     setImagesName(files.length + "개 이미지 선택됨");
     setError("");
     if (students.length) {
@@ -157,27 +165,19 @@ function App() {
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : "이미지 연결에 실패했습니다.");
       }
+    } else {
+      setNotice("이미지 파일을 기억했습니다. 학생 목록을 불러오면 이름을 기준으로 연결합니다.");
     }
   }
 
   function continueToRubric() {
-    if (type === "map" && students.length && imagesName) {
-      const images = document.querySelector<HTMLInputElement>("#student-images")?.files;
-      if (images) {
-        try { setStudents(matchMapImages(students, Array.from(images))); }
-        catch (reason) {
-          setError(reason instanceof Error ? reason.message : "이미지 연결에 실패했습니다.");
-          return;
-        }
-      }
-    }
     setError("");
     setPage("rubric");
   }
 
   function canContinueSetup() {
     return students.length > 0 &&
-      (type === "descriptive" || (Boolean(referenceImage) && Boolean(imagesName)));
+      (type === "descriptive" || (Boolean(referenceImage) && students.every((student) => Boolean(student.image))));
   }
 
   function updateElement(index: number, patch: Partial<EvaluationElement>) {
@@ -606,7 +606,7 @@ function App() {
               <div className="metric-grid">
                 <div className="metric"><div className="metric-label">채점 학생</div><div className="metric-value">{results.length}</div></div>
                 <div className="metric"><div className="metric-label">성공</div><div className="metric-value">{successful.length}</div></div>
-                <div className="metric"><div className="metric-label">평균 점수</div><div className="metric-value">{average.toFixed(1)}<small>%</small></div></div>
+                <div className="metric"><div className="metric-label">평균 점수</div><div className="metric-value">{average.toFixed(1)}<small>점</small></div></div>
                 <div className="metric"><div className="metric-label">오류</div><div className="metric-value">{results.length - successful.length}</div></div>
               </div>
               <div className="result-layout">
